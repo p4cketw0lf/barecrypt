@@ -30,7 +30,7 @@ public enum UpdateCheckResult: Sendable, Equatable {
 
 public enum UpdateChecker {
     public static let defaultRepoOwner = "p4cketw0lf"
-    public static let defaultRepoName = "BareCrypt"
+    public static let defaultRepoName = "barecrypt"
 
     public static func checkForUpdates(
         currentVersion: String,

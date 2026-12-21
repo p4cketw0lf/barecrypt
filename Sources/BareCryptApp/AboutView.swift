@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 struct AboutView: View {
-    private let state = AppState.shared
+    @State private var state = AppState.shared
     private let websiteURL = URL(string: "https://p4cketw0lf.github.io/")!
     private let coffeeURL = URL(string: "https://buymeacoffee.com/thomasjohnston")!
 
@@ -36,9 +36,20 @@ struct AboutView: View {
                         }
                         .buttonStyle(.bordered)
 
-                        Button("Check for Updates...") {
+                        Button {
                             state.checkForUpdates(silentIfUpToDate: false)
+                        } label: {
+                            if state.isCheckingUpdates {
+                                HStack(spacing: 6) {
+                                    ProgressView()
+                                        .controlSize(.small)
+                                    Text("Checking...")
+                                }
+                            } else {
+                                Text("Check for Updates...")
+                            }
                         }
+                        .disabled(state.isCheckingUpdates)
                     }
 
                     Text("BareCrypt is free and open-standard. If it helps protect your files, you can support development.")

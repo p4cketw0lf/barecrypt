@@ -2,6 +2,7 @@ import AppKit
 import BareCryptCore
 import Foundation
 import Observation
+import SwiftUI
 
 @MainActor
 @Observable
@@ -31,7 +32,6 @@ final class AppState {
         didSet { UserDefaults.standard.set(checkUpdatesOnLaunch, forKey: "checkUpdatesOnLaunch") }
     }
     var updateInfo: ReleaseUpdateInfo?
-    var updateStatusBanner: String?
     var isCheckingUpdates: Bool = false
     var showUpdateSheet: Bool = false
     var openMainWindowAction: (() -> Void)?
@@ -319,9 +319,6 @@ final class AppState {
     func checkForUpdates(silentIfUpToDate: Bool = false) {
         guard !isCheckingUpdates else { return }
         isCheckingUpdates = true
-        if !silentIfUpToDate {
-            updateStatusBanner = nil
-        }
 
         let current = appVersion
         Task {
@@ -332,14 +329,20 @@ final class AppState {
                     switch result {
                     case .updateAvailable(let info):
                         self.updateInfo = info
-                        self.showUpdateSheet = true
+                        self.presentUpdateAvailableSheet(info: info)
                     case .upToDate(let ver):
                         if !silentIfUpToDate {
-                            self.updateStatusBanner = "BareCrypt \(ver) is up to date."
+                            self.presentUpdateAlert(
+                                title: "You're Up to Date!",
+                                message: "BareCrypt \(ver) is currently the newest version available."
+                            )
                         }
                     case .notPublishedYet:
                         if !silentIfUpToDate {
-                            self.updateStatusBanner = "No GitHub release published yet for \(UpdateChecker.defaultRepoOwner)/\(UpdateChecker.defaultRepoName)."
+                            self.presentUpdateAlert(
+                                title: "No Updates Found",
+                                message: "No public GitHub release was found yet for \(UpdateChecker.defaultRepoOwner)/\(UpdateChecker.defaultRepoName)."
+                            )
                         }
                     }
                 }
@@ -347,10 +350,56 @@ final class AppState {
                 await MainActor.run {
                     self.isCheckingUpdates = false
                     if !silentIfUpToDate {
-                        self.updateStatusBanner = "Could not check for updates: \(error.localizedDescription)"
+                        self.presentUpdateAlert(
+                            title: "Unable to Check for Updates",
+                            message: error.localizedDescription
+                        )
                     }
                 }
             }
+        }
+    }
+
+    @MainActor
+    private func presentUpdateAvailableSheet(info: ReleaseUpdateInfo) {
+        let sheetWindow = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 460, height: 340),
+            styleMask: [.titled, .closable],
+            backing: .buffered,
+            defer: false
+        )
+        sheetWindow.title = "Software Update"
+        let host = NSHostingController(
+            rootView: UpdateSheetView(info: info, onClose: { [weak sheetWindow] in
+                guard let sheetWindow else { return }
+                if let parent = sheetWindow.sheetParent {
+                    parent.endSheet(sheetWindow)
+                } else {
+                    sheetWindow.close()
+                }
+            })
+        )
+        sheetWindow.contentViewController = host
+
+        if let keyWindow = NSApp.keyWindow {
+            keyWindow.beginSheet(sheetWindow)
+        } else {
+            sheetWindow.center()
+            sheetWindow.makeKeyAndOrderFront(nil)
+        }
+    }
+
+    @MainActor
+    private func presentUpdateAlert(title: String, message: String) {
+        let alert = NSAlert()
+        alert.alertStyle = .informational
+        alert.messageText = title
+        alert.informativeText = message
+        alert.addButton(withTitle: "OK")
+        if let keyWindow = NSApp.keyWindow {
+            alert.beginSheetModal(for: keyWindow)
+        } else {
+            alert.runModal()
         }
     }
 

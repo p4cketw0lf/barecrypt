@@ -4,7 +4,16 @@ import SwiftUI
 
 struct UpdateSheetView: View {
     let info: ReleaseUpdateInfo
+    var onClose: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
+
+    private func closeSheet() {
+        if let onClose {
+            onClose()
+        } else {
+            dismiss()
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -46,11 +55,11 @@ struct UpdateSheetView: View {
                 }
                 Spacer()
                 Button("Later") {
-                    dismiss()
+                    closeSheet()
                 }
                 Button("Download Update (.dmg)") {
                     NSWorkspace.shared.open(info.dmgDownloadURL ?? info.releasePageURL)
-                    dismiss()
+                    closeSheet()
                 }
                 .buttonStyle(.borderedProminent)
             }

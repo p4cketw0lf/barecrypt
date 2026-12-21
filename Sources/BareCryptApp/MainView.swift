@@ -18,20 +18,6 @@ struct MainView: View {
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
-                        if let banner = state.updateStatusBanner {
-                            HStack {
-                                Image(systemName: "info.circle.fill")
-                                    .foregroundStyle(.secondary)
-                                Text(banner)
-                                    .font(.callout)
-                                Spacer()
-                                Button("Dismiss") { state.updateStatusBanner = nil }
-                                    .buttonStyle(.borderless)
-                            }
-                            .padding(10)
-                            .background(.quaternary.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
-                        }
-
                         dropZoneSection
 
                         if !state.stagedURLs.isEmpty {
@@ -74,11 +60,6 @@ struct MainView: View {
         .onChange(of: state.mode) { _, _ in
             state.lastResult = nil
             state.errorMessage = nil
-        }
-        .sheet(isPresented: $state.showUpdateSheet) {
-            if let info = state.updateInfo {
-                UpdateSheetView(info: info)
-            }
         }
         .overlay(alignment: .topTrailing) {
             if let notice = state.copiedNotice {
