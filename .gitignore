@@ -1,0 +1,11 @@
+.DS_Store
+.build/
+.swiftpm/
+build/
+dist/
+*.dmg
+*.zip
+*.tar.age
+*.tar.enc
+DerivedData/
+xcuserdata/
