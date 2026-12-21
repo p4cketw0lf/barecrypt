@@ -153,7 +153,7 @@ struct BareCryptApplication: App {
 
         Window("About BareCrypt", id: "about") {
             AboutView()
-                .frame(width: 520, height: 540)
+                .frame(width: 540, height: 575)
         }
         .windowResizability(.contentSize)
     }

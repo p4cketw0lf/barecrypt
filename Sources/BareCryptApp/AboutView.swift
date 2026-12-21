@@ -4,6 +4,7 @@ import SwiftUI
 struct AboutView: View {
     private let state = AppState.shared
     private let websiteURL = URL(string: "https://p4cketw0lf.github.io/")!
+    private let coffeeURL = URL(string: "https://buymeacoffee.com/thomasjohnston")!
 
     var body: some View {
         ScrollView {
@@ -23,15 +24,27 @@ struct AboutView: View {
                         .foregroundStyle(.secondary)
                 }
 
-                HStack(spacing: 12) {
-                    Link(destination: websiteURL) {
-                        Label("p4cketw0lf.github.io", systemImage: "globe")
-                    }
-                    .buttonStyle(.borderedProminent)
+                VStack(spacing: 8) {
+                    HStack(spacing: 10) {
+                        Link(destination: websiteURL) {
+                            Label("p4cketw0lf.github.io", systemImage: "globe")
+                        }
+                        .buttonStyle(.borderedProminent)
 
-                    Button("Check for Updates...") {
-                        state.checkForUpdates(silentIfUpToDate: false)
+                        Link(destination: coffeeURL) {
+                            Label("Buy Me a Coffee", systemImage: "cup.and.saucer")
+                        }
+                        .buttonStyle(.bordered)
+
+                        Button("Check for Updates...") {
+                            state.checkForUpdates(silentIfUpToDate: false)
+                        }
                     }
+
+                    Text("BareCrypt is free and open-standard. If it helps protect your files, you can support development.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
                 }
 
                 Divider()
