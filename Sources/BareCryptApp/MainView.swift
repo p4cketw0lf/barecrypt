@@ -154,7 +154,7 @@ struct MainView: View {
                  : "Drop encrypted files here to decrypt")
                 .font(.headline)
 
-            Text("You can drop multiple files and folders together, or right-click items in Finder -> Quick Actions.")
+            Text("You can drop multiple files and folders together, or right-click items in Finder -> Services.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

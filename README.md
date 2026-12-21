@@ -11,7 +11,7 @@
   4. **Strong Modern (`.tar.age`, `age` v1 `scrypt` + `ChaCha20-Poly1305`)** - Authenticated, tamper-proof, hides filenames, quantum-resistant 256-bit symmetric cipher.
   5. **Post-Quantum Key File (`.tar.age`, `age` v1.3 `mlkem768x25519`)** - Hybrid NIST FIPS 203 ML-KEM-768 + X25519 via native Apple `CryptoKit`.
 * **Drag-and-Drop & Multi-Selection:** Drop mixed files and folders together into one encrypted package (or encrypt individually), with automatic Encrypt/Decrypt mode detection.
-* **Finder Right-Click Quick Actions:** Right-click any files or folders in Finder -> **Quick Actions -> Encrypt with BareCrypt / Decrypt with BareCrypt**.
+* **Finder Right-Click Services:** Right-click any files or folders in Finder -> **Services -> Encrypt with BareCrypt / Decrypt with BareCrypt**.
 * **Inline Tooltips, Built-In Instructions & About Page:** Plain-English `?` popovers, copyable manual CLI decryption commands, open-standard credits, and a link to [p4cketw0lf.github.io](https://p4cketw0lf.github.io/).
 * **GitHub Releases Update Check:** Checks GitHub Releases and lets users update via classic `.dmg` drag-and-drop into Applications.
 

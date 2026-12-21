@@ -26,11 +26,11 @@ struct InstructionsView: View {
                     .padding(6)
                 }
 
-                GroupBox("2. Right-Click Menu in Finder (Quick Actions)") {
+                GroupBox("2. Right-Click Menu in Finder (Services)") {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("You can encrypt or decrypt files and folders directly from Finder without opening BareCrypt first:")
                             .font(.callout)
-                        Text("Right-click any file or folder in Finder -> Quick Actions -> Encrypt with BareCrypt (or Decrypt with BareCrypt).")
+                        Text("Right-click any file or folder in Finder -> Services -> Encrypt with BareCrypt (or Decrypt with BareCrypt).")
                             .font(.callout.weight(.medium))
                             .padding(8)
                             .frame(maxWidth: .infinity, alignment: .leading)
