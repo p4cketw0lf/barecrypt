@@ -3,6 +3,10 @@ import BareCryptCore
 import SwiftUI
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        NSApp.servicesProvider = self
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.servicesProvider = self
         NSUpdateDynamicServices()
@@ -15,11 +19,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func application(_ application: NSApplication, open urls: [URL]) {
         Task { @MainActor in
             AppState.shared.addURLs(urls)
-            NSApp.activate(ignoringOtherApps: true)
+            Self.bringMainWindowToFront()
         }
     }
 
-    // MARK: - Finder Right-Click Quick Actions (NSServices)
+    // MARK: - Finder Right-Click Services (NSServices)
 
     @objc func encryptFilesService(
         _ pboard: NSPasteboard,
@@ -33,7 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         Task { @MainActor in
             AppState.shared.addURLs(urls, forcedMode: .encrypt)
-            NSApp.activate(ignoringOtherApps: true)
+            Self.bringMainWindowToFront()
         }
     }
 
@@ -49,13 +53,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         Task { @MainActor in
             AppState.shared.addURLs(urls, forcedMode: .decrypt)
-            NSApp.activate(ignoringOtherApps: true)
+            Self.bringMainWindowToFront()
+        }
+    }
+
+    @MainActor
+    private static func bringMainWindowToFront() {
+        NSRunningApplication.current.activate(options: [.activateAllWindows])
+        NSApp.activate()
+        if let mainWindow = NSApp.windows.first(where: { $0.title == "BareCrypt" }) ?? NSApp.windows.first(where: { $0.canBecomeMain }) {
+            mainWindow.deminiaturize(nil)
+            mainWindow.makeKeyAndOrderFront(nil)
         }
     }
 
     private func extractURLs(from pboard: NSPasteboard) -> [URL] {
+        var results: [URL] = []
+
+        // 1. Standard file URLs
         let options: [NSPasteboard.ReadingOptionKey: Any] = [.urlReadingFileURLsOnly: true]
-        return (pboard.readObjects(forClasses: [NSURL.self], options: options) as? [URL]) ?? []
+        if let urls = pboard.readObjects(forClasses: [NSURL.self], options: options) as? [URL], !urls.isEmpty {
+            results.append(contentsOf: urls)
+        }
+
+        // 2. Classic Finder NSFilenamesPboardType array of POSIX paths
+        let filenamesType = NSPasteboard.PasteboardType("NSFilenamesPboardType")
+        if results.isEmpty, let paths = pboard.propertyList(forType: filenamesType) as? [String] {
+            results.append(contentsOf: paths.map { URL(fileURLWithPath: $0) })
+        }
+
+        // 3. Fallback: pasteboard items with fileURL or plain-text file paths
+        if results.isEmpty, let items = pboard.pasteboardItems {
+            for item in items {
+                if let urlStr = item.string(forType: .fileURL), let url = URL(string: urlStr), url.isFileURL {
+                    results.append(url)
+                } else if let text = item.string(forType: .string) {
+                    for line in text.split(whereSeparator: \.isNewline) {
+                        let path = String(line).trimmingCharacters(in: .whitespacesAndNewlines)
+                        if FileManager.default.fileExists(atPath: path) {
+                            results.append(URL(fileURLWithPath: path))
+                        }
+                    }
+                }
+            }
+        }
+
+        return results
     }
 }
 
