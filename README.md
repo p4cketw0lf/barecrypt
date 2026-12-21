@@ -15,15 +15,10 @@
 * **Inline Tooltips, Built-In Instructions & About Page:** Plain-English `?` popovers, copyable manual CLI decryption commands, open-standard credits, and a link to [p4cketw0lf.github.io](https://p4cketw0lf.github.io/).
 * **GitHub Releases Update Check:** Checks GitHub Releases and lets users update via classic `.dmg` drag-and-drop into Applications.
 
-## Build, Test & Package
+## Installation
 
-```bash
-# Run unit & open-standard interoperability tests
-swift test -c release
+1. Download the latest `BareCrypt` `.dmg` from the [GitHub Releases](https://github.com/p4cketw0lf/barecrypt/releases/latest) page.
+2. Open the downloaded `.dmg` and drag **BareCrypt** into your **Applications** folder.
+3. Launch **BareCrypt** once to register the Finder right-click **Services** menu options.
 
-# Build and Developer ID sign build/BareCrypt.app
-./scripts/build_app.sh
-
-# Build, sign, notarize, and package drag-and-drop DMG in dist/
-./scripts/package_dmg.sh 1.0.0
-```
+**Requirements:** macOS 26 or later on Apple Silicon.
