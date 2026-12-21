@@ -282,6 +282,8 @@ final class AppState {
                     self.isProcessing = false
                     self.progress = 1.0
                     self.lastResult = result
+                    self.stagedURLs.removeAll()
+                    self.archiveBaseName = ""
                     self.statusMessage = currentMode == .encrypt ? "Encryption complete." : "Decryption complete."
                     self.passphrase = ""
                 }

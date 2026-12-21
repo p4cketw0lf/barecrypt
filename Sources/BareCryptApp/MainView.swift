@@ -13,63 +13,67 @@ struct MainView: View {
             headerBar
             Divider()
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    if let banner = state.updateStatusBanner {
-                        HStack {
-                            Image(systemName: "info.circle.fill")
-                                .foregroundStyle(.secondary)
-                            Text(banner)
-                                .font(.callout)
-                            Spacer()
-                            Button("Dismiss") { state.updateStatusBanner = nil }
-                                .buttonStyle(.borderless)
+            if let result = state.lastResult {
+                successScreen(result)
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 18) {
+                        if let banner = state.updateStatusBanner {
+                            HStack {
+                                Image(systemName: "info.circle.fill")
+                                    .foregroundStyle(.secondary)
+                                Text(banner)
+                                    .font(.callout)
+                                Spacer()
+                                Button("Dismiss") { state.updateStatusBanner = nil }
+                                    .buttonStyle(.borderless)
+                            }
+                            .padding(10)
+                            .background(.quaternary.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
                         }
-                        .padding(10)
-                        .background(.quaternary.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
-                    }
 
-                    dropZoneSection
+                        dropZoneSection
 
-                    if !state.stagedURLs.isEmpty {
-                        stagedItemsSection
-                    }
-
-                    if state.mode == .encrypt {
-                        securityTierSection
-                    } else if let detected = state.detectedDecryptTier {
-                        detectedDecryptBanner(for: detected)
-                    }
-
-                    credentialsSection
-
-                    if state.mode == .encrypt {
-                        optionsSection
-                    }
-
-                    if let error = state.errorMessage {
-                        HStack(alignment: .top, spacing: 8) {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .foregroundStyle(.red)
-                            Text(error)
-                                .font(.callout)
-                                .foregroundStyle(.red)
-                                .textSelection(.enabled)
+                        if !state.stagedURLs.isEmpty {
+                            stagedItemsSection
                         }
-                        .padding(12)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.red.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
-                    }
 
-                    if let result = state.lastResult {
-                        completionCard(result)
+                        if state.mode == .encrypt {
+                            securityTierSection
+                        } else if let detected = state.detectedDecryptTier {
+                            detectedDecryptBanner(for: detected)
+                        }
+
+                        credentialsSection
+
+                        if state.mode == .encrypt {
+                            optionsSection
+                        }
+
+                        if let error = state.errorMessage {
+                            HStack(alignment: .top, spacing: 8) {
+                                Image(systemName: "exclamationmark.triangle.fill")
+                                    .foregroundStyle(.red)
+                                Text(error)
+                                    .font(.callout)
+                                    .foregroundStyle(.red)
+                                    .textSelection(.enabled)
+                            }
+                            .padding(12)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Color.red.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
+                        }
                     }
+                    .padding(20)
                 }
-                .padding(20)
-            }
 
-            Divider()
-            actionFooter
+                Divider()
+                actionFooter
+            }
+        }
+        .onChange(of: state.mode) { _, _ in
+            state.lastResult = nil
+            state.errorMessage = nil
         }
         .sheet(isPresented: $state.showUpdateSheet) {
             if let info = state.updateInfo {
@@ -462,52 +466,112 @@ struct MainView: View {
         }
     }
 
-    // MARK: - Completion Card
+    // MARK: - Dedicated Success Screen
 
-    private func completionCard(_ result: OperationResult) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Image(systemName: "checkmark.seal.fill")
+    private func successScreen(_ result: OperationResult) -> some View {
+        ScrollView {
+            VStack(spacing: 20) {
+                Spacer(minLength: 16)
+
+                Image(systemName: result.mode == .encrypt ? "checkmark.seal.fill" : "lock.open.fill")
+                    .font(.system(size: 56))
                     .foregroundStyle(.green)
-                    .font(.title3)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(result.mode == .encrypt ? "Encrypted Successfully" : "Decrypted Successfully")
-                        .font(.callout.weight(.semibold))
-                    Text(result.outputURLs.map(\.lastPathComponent).joined(separator: ", "))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                }
-                Spacer()
-                Button("Show in Finder") {
-                    state.revealOutputsInFinder()
-                }
-            }
 
-            if let cmd = result.manualDecryptCommand {
-                DisclosureGroup("How to decrypt without BareCrypt", isExpanded: $state.showManualDecryptCommand) {
-                    HStack {
-                        Text(cmd)
-                            .font(.caption.monospaced())
-                            .textSelection(.enabled)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Button("Copy") {
-                            state.copyToClipboard(cmd, notice: "Command copied")
-                        }
-                        .controlSize(.small)
-                    }
-                    .padding(8)
-                    .background(.black.opacity(0.06), in: RoundedRectangle(cornerRadius: 6))
+                VStack(spacing: 6) {
+                    Text(result.mode == .encrypt ? "Encrypted Successfully!" : "Decrypted Successfully!")
+                        .font(.title.bold())
+                    Text(result.mode == .encrypt
+                         ? "Your file is locked with \(result.tierUsed.title)."
+                         : "Your files have been restored and are ready to use.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                 }
-                .font(.caption.weight(.medium))
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(result.outputURLs.count == 1 ? "Saved File" : "Saved Items (\(result.outputURLs.count))")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+
+                    ForEach(result.outputURLs, id: \.self) { url in
+                        HStack(spacing: 10) {
+                            Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
+                                .resizable()
+                                .frame(width: 24, height: 24)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(url.lastPathComponent)
+                                    .font(.callout.weight(.semibold))
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                                Text(url.deletingLastPathComponent().path)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                                    .truncationMode(.head)
+                            }
+                            Spacer()
+                        }
+                        .padding(10)
+                        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
+                    }
+                }
+                .padding(16)
+                .frame(maxWidth: 540, alignment: .leading)
+                .background(Color.green.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12)
+                        .strokeBorder(Color.green.opacity(0.3), lineWidth: 1)
+                )
+
+                HStack(spacing: 12) {
+                    Button {
+                        state.revealOutputsInFinder()
+                    } label: {
+                        Label("Open in Finder", systemImage: "folder.fill")
+                            .frame(minWidth: 150)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+
+                    Button {
+                        state.clearAll()
+                    } label: {
+                        Text(result.mode == .encrypt ? "Encrypt Another File" : "Done")
+                            .frame(minWidth: 140)
+                    }
+                    .controlSize(.large)
+                }
+
+                if let cmd = result.manualDecryptCommand {
+                    VStack(alignment: .leading, spacing: 6) {
+                        DisclosureGroup("How to decrypt without BareCrypt", isExpanded: $state.showManualDecryptCommand) {
+                            HStack(spacing: 8) {
+                                Text(cmd)
+                                    .font(.caption.monospaced())
+                                    .textSelection(.enabled)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                Button("Copy") {
+                                    state.copyToClipboard(cmd, notice: "Command copied")
+                                }
+                                .controlSize(.small)
+                            }
+                            .padding(10)
+                            .background(.black.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
+                        }
+                        .font(.callout.weight(.medium))
+                    }
+                    .padding(14)
+                    .frame(maxWidth: 540, alignment: .leading)
+                    .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
+                }
+
+                Spacer(minLength: 16)
             }
+            .frame(maxWidth: .infinity)
+            .padding(24)
         }
-        .padding(12)
-        .background(Color.green.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
-        .overlay(
-            RoundedRectangle(cornerRadius: 10)
-                .strokeBorder(Color.green.opacity(0.3), lineWidth: 1)
-        )
+        .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
+            handleDrop(providers: providers)
+        }
     }
 
     // MARK: - Footer
