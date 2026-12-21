@@ -59,39 +59,44 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @MainActor
     private static func bringMainWindowToFront() {
-        NSRunningApplication.current.activate(options: [.activateAllWindows])
-        NSApp.activate()
-        if let mainWindow = NSApp.windows.first(where: { $0.title == "BareCrypt" }) ?? NSApp.windows.first(where: { $0.canBecomeMain }) {
+        AppState.shared.openMainWindowAction?()
+        NSApp.unhide(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        if let mainWindow = NSApp.windows.first(where: { $0.title == "BareCrypt" })
+            ?? NSApp.windows.first(where: { $0.canBecomeMain }) {
             mainWindow.deminiaturize(nil)
             mainWindow.makeKeyAndOrderFront(nil)
+            mainWindow.orderFrontRegardless()
+        } else {
+            NSWorkspace.shared.open(Bundle.main.bundleURL)
         }
     }
 
     private func extractURLs(from pboard: NSPasteboard) -> [URL] {
         var results: [URL] = []
 
-        // 1. Standard file URLs
-        let options: [NSPasteboard.ReadingOptionKey: Any] = [.urlReadingFileURLsOnly: true]
-        if let urls = pboard.readObjects(forClasses: [NSURL.self], options: options) as? [URL], !urls.isEmpty {
-            results.append(contentsOf: urls)
+        // 1. Standard file URLs (including file-reference URLs from Finder)
+        if let urls = pboard.readObjects(forClasses: [NSURL.self], options: nil) as? [URL] {
+            let fileURLs = urls.filter(\.isFileURL).map(\.standardizedFileURL)
+            results.append(contentsOf: fileURLs)
         }
 
         // 2. Classic Finder NSFilenamesPboardType array of POSIX paths
         let filenamesType = NSPasteboard.PasteboardType("NSFilenamesPboardType")
         if results.isEmpty, let paths = pboard.propertyList(forType: filenamesType) as? [String] {
-            results.append(contentsOf: paths.map { URL(fileURLWithPath: $0) })
+            results.append(contentsOf: paths.map { URL(fileURLWithPath: $0).standardizedFileURL })
         }
 
         // 3. Fallback: pasteboard items with fileURL or plain-text file paths
         if results.isEmpty, let items = pboard.pasteboardItems {
             for item in items {
                 if let urlStr = item.string(forType: .fileURL), let url = URL(string: urlStr), url.isFileURL {
-                    results.append(url)
+                    results.append(url.standardizedFileURL)
                 } else if let text = item.string(forType: .string) {
                     for line in text.split(whereSeparator: \.isNewline) {
                         let path = String(line).trimmingCharacters(in: .whitespacesAndNewlines)
                         if FileManager.default.fileExists(atPath: path) {
-                            results.append(URL(fileURLWithPath: path))
+                            results.append(URL(fileURLWithPath: path).standardizedFileURL)
                         }
                     }
                 }
@@ -108,9 +113,14 @@ struct BareCryptApplication: App {
     @Environment(\.openWindow) private var openWindow
 
     var body: some Scene {
-        WindowGroup("BareCrypt") {
+        Window("BareCrypt", id: "main") {
             MainView()
                 .frame(minWidth: 660, idealWidth: 740, minHeight: 620, idealHeight: 700)
+                .onAppear {
+                    AppState.shared.openMainWindowAction = { [openWindow] in
+                        openWindow(id: "main")
+                    }
+                }
         }
         .windowResizability(.contentMinSize)
         .commands {

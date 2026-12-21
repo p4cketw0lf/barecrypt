@@ -34,6 +34,7 @@ final class AppState {
     var updateStatusBanner: String?
     var isCheckingUpdates: Bool = false
     var showUpdateSheet: Bool = false
+    var openMainWindowAction: (() -> Void)?
 
     private var activeTask: Task<Void, Never>?
     private var clipboardClearTask: Task<Void, Never>?
