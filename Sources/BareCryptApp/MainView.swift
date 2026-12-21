@@ -132,6 +132,13 @@ struct MainView: View {
                 }
                 .help("Open the built-in BareCrypt guide and manual decryption commands.")
 
+                Link(destination: URL(string: "https://buymeacoffee.com/thomasjohnston")!) {
+                    Image(systemName: "cup.and.saucer.fill")
+                        .foregroundStyle(.orange)
+                }
+                .buttonStyle(.bordered)
+                .help("Support BareCrypt (Buy Me a Coffee)")
+
                 Button {
                     openWindow(id: "about")
                 } label: {
